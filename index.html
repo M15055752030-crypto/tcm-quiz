@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中药鉴定显微特征练习</title>
+    
+    <!-- 国内源 -->
+    <script crossorigin src="https://cdn.staticfile.net/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdn.staticfile.net/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.staticfile.net/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #2d2d2d; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #555; border-radius: 3px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #777; }
+    </style>
+</head>
+<body class="bg-stone-100">
+    <div id="root">
+        <div style="display:flex;justify-content:center;align-items:center;height:100vh;color:#666;">
+            正在加载...
+        </div>
+    </div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        // --- 图标组件 ---
+        const Icons = {
+            BookOpen: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+            Search: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+            Check: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+            X: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+            RefreshCw: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>,
+            Eye: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+            Brain: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>,
+            Award: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>,
+            ArrowRight: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>,
+            List: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
+            GraduationCap: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>,
+            Sparkles: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>,
+            Shuffle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>,
+            Image: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        };
+
+        const HERB_DATA = [
+            { id: 1, name: "大黄", pinyin: "da huang", color: "黄棕色", features: ["草酸钙簇晶", "网纹导管", "淀粉粒"] },
+            { id: 2, name: "半夏", pinyin: "ban xia", color: "类白色", features: ["淀粉粒", "草酸钙针晶", "螺纹导管"] },
+            { id: 3, name: "甘草", pinyin: "gan cao", color: "淡棕黄色", features: ["晶鞘纤维", "棕色块", "木栓细胞", "具缘纹孔导管"] },
+            { id: 5, name: "肉桂", pinyin: "rou gui", color: "红棕色", features: ["长梭形纤维", "三面增厚石细胞", "油细胞", "射线细胞", "木栓细胞"] },
+            { id: 6, name: "黄柏", pinyin: "huang bo", color: "黄色", features: ["分枝状石细胞", "晶纤维", "草酸钙方晶"] },
+            { id: 7, name: "厚朴", pinyin: "hou po", color: "棕色", features: ["壁极厚纤维", "分枝状石细胞", "油细胞", "草酸钙方晶"] },
+            { id: 8, name: "番泻叶", pinyin: "fan xie ye", color: "淡绿色", features: ["具壁疣非腺毛", "平轴式气孔", "晶纤维束", "草酸钙簇晶"] },
+            { id: 9, name: "薄荷", pinyin: "bo he", color: "淡黄绿色", features: ["腺鳞", "疣状突起非腺毛", "直轴式气孔"] },
+            { id: 10, name: "金银花", pinyin: "jin yin hua", color: "浅黄色", features: ["腺毛", "非腺毛", "花粉粒"] },
+            { id: 11, name: "红花", pinyin: "hong hua", color: "橙红色", features: ["花粉粒", "管状分泌组织", "花冠顶端细胞", "花柱表皮细胞"] },
+            { id: 12, name: "小茴香", pinyin: "xiao hui xiang", color: "绿黄色", features: ["网纹细胞", "油管碎片", "内果皮碎片", "内胚乳细胞"] },
+            { id: 13, name: "马钱子", pinyin: "ma qian zi", color: "未知", features: ["单细胞毛绒"] },
+            { id: 14, name: "麻黄", pinyin: "ma huang", color: "棕绿色", features: ["电话听筒形气孔", "嵌晶纤维", "穿孔板式导管"] },
+            { id: 15, name: "猪苓", pinyin: "zhu ling", color: "暗棕色", features: ["菌丝", "不规则团块", "草酸钙方晶"] }
+        ];
+
+        const fisherYatesShuffle = (array) => {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
+
+        function App() {
+            const [mode, setMode] = useState('menu');
+            const [currentHerb, setCurrentHerb] = useState(null);
+            const [questionDeck, setQuestionDeck] = useState([]);
+            const inputRef = useRef(null); 
+            const [feedback, setFeedback] = useState(null);
+            const [score, setScore] = useState(0);
+            const [totalQuestions, setTotalQuestions] = useState(0);
+            const [showAnswer, setShowAnswer] = useState(false);
+            const [quizType, setQuizType] = useState('input');
+
+            const nextQuestion = () => {
+                let nextDeck = [...questionDeck];
+                if (nextDeck.length === 0) {
+                    nextDeck = fisherYatesShuffle([...HERB_DATA]);
+                }
+                const nextHerb = nextDeck.pop();
+                setQuestionDeck(nextDeck);
+                setCurrentHerb(nextHerb);
+                
+                if (inputRef.current) {
+                    inputRef.current.value = '';
+                }
+                setFeedback(null);
+                setShowAnswer(false);
+            };
+
+            useEffect(() => {
+                if (mode === 'quiz' || mode === 'flashcard' || mode === 'imageQuiz') {
+                    setQuestionDeck([]); 
+                }
+            }, [mode]);
+
+            useEffect(() => {
+                if ((mode === 'quiz' || mode === 'flashcard' || mode === 'imageQuiz') && !currentHerb) {
+                    nextQuestion();
+                }
+            }, [mode, currentHerb]);
+            
+            const handleNextClick = () => {
+                nextQuestion();
+            }
+
+            const checkAnswer = (inputVal) => {
+                const rawInput = inputVal !== undefined ? inputVal : (inputRef.current ? inputRef.current.value : '');
+                if (!currentHerb || showAnswer) return;
+                
+                const normalizedInput = rawInput.trim().toLowerCase();
+                const isCorrect = normalizedInput === currentHerb.name || 
+                                normalizedInput === currentHerb.pinyin;
+
+                if (isCorrect) {
+                    setFeedback('correct');
+                    setScore(s => s + 1);
+                } else {
+                    setFeedback('incorrect');
+                }
+                setTotalQuestions(t => t + 1);
+                setShowAnswer(true);
+            };
+
+            const generateChoices = useMemo(() => {
+                if (!currentHerb) return [];
+                let choices = [currentHerb];
+                const others = fisherYatesShuffle(HERB_DATA.filter(h => h.id !== currentHerb.id));
+                choices = choices.concat(others.slice(0, 3));
+                return fisherYatesShuffle(choices);
+            }, [currentHerb]);
+
+            // --- 组件：主菜单 ---
+            const MainMenu = () => (
+                <div className="flex flex-col items-center justify-center min-h-screen bg-stone-50 p-4 space-y-6">
+                    <div className="text-center space-y-2 mb-4">
+                        <div className="bg-emerald-600 text-white p-4 rounded-full inline-block mb-2 shadow-lg">
+                            <Icons.Brain size={48} />
+                        </div>
+                        <h1 className="text-3xl font-bold text-stone-800 tracking-tight">中药鉴定显微特征</h1>
+                        <p className="text-stone-500">全功能学习助手</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 w-full max-w-md">
+                        <button onClick={() => setMode('quiz')} className="group relative p-4 bg-white rounded-xl shadow-sm border-2 border-transparent hover:border-emerald-500 hover:shadow-md transition-all flex items-center gap-4 cursor-pointer">
+                            <div className="bg-emerald-100 p-3 rounded-full text-emerald-600 group-hover:scale-110 transition-transform">
+                                <Icons.Search size={24} />
+                            </div>
+                            <div className="text-left">
+                                <h3 className="font-bold text-lg text-stone-800">看文字猜药名</h3>
+                                <p className="text-xs text-stone-400">给出特征描述，你来猜药名</p>
+                            </div>
+                        </button>
+
+                        <button onClick={() => setMode('imageQuiz')} className="group relative p-4 bg-white rounded-xl shadow-sm border-2 border-transparent hover:border-purple-500 hover:shadow-md transition-all flex items-center gap-4 cursor-pointer">
+                            <div className="bg-purple-100 p-3 rounded-full text-purple-600 group-hover:scale-110 transition-transform">
+                                <Icons.Image size={24} />
+                            </div>
+                            <div className="text-left">
+                                <h3 className="font-bold text-lg text-stone-800">看图识药名</h3>
+                                <p className="text-xs text-stone-400">展示所有特征图供辨认</p>
+                            </div>
+                        </button>
+
+                        <button onClick={() => setMode('flashcard')} className="group relative p-4 bg-white rounded-xl shadow-sm border-2 border-transparent hover:border-blue-500 hover:shadow-md transition-all flex items-center gap-4 cursor-pointer">
+                            <div className="bg-blue-100 p-3 rounded-full text-blue-600 group-hover:scale-110 transition-transform">
+                                <Icons.RefreshCw size={24} />
+                            </div>
+                            <div className="text-left">
+                                <h3 className="font-bold text-lg text-stone-800">看药名背特征</h3>
+                                <p className="text-xs text-stone-400">翻卡模式，自我检查</p>
+                            </div>
+                        </button>
+                    </div>
+
+                    <button onClick={() => setMode('cheatsheet')} className="flex items-center gap-2 text-stone-500 hover:text-stone-800 transition-colors cursor-pointer mt-4">
+                        <Icons.List size={20} />
+                        <span>查看考试总结 (Cheatsheet)</span>
+                    </button>
+                </div>
+            );
+
+            // --- 组件：图片测验模式 (已添加防冲突逻辑) ---
+            const ImageQuizMode = () => (
+                <div className="min-h-screen bg-stone-100 p-4 flex flex-col items-center">
+                    <div className="w-full max-w-2xl flex justify-between items-center mb-6">
+                        <button onClick={() => setMode('menu')} className="text-stone-500 hover:text-stone-800 flex items-center gap-1 cursor-pointer">
+                            ← 返回
+                        </button>
+                        <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-full shadow-sm text-sm font-medium text-stone-600">
+                            <Icons.Award size={16} className="text-yellow-500" />
+                            <span>得分: {score}</span>
+                        </div>
+                    </div>
+
+                    <div className="w-full max-w-2xl bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col">
+                        <div className="bg-purple-800 text-stone-100 p-6 relative">
+                            <h2 className="text-sm font-semibold uppercase tracking-wider text-purple-300 mb-2">看图识药（全特征展示）</h2>
+                            
+                            {/* 图片容器：改为网格或列表布局，展示所有特征图 */}
+                            <div className="w-full bg-stone-900 rounded-lg p-3 border-2 border-purple-500/30 overflow-y-auto custom-scroll" style={{maxHeight: '400px'}}>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {currentHerb?.features.map((feature, idx) => {
+                                        // 关键逻辑：文件名 = 药材ID + "_" + 特征名
+                                        const imageName = `${currentHerb.id}_${feature}`;
+                                        return (
+                                            <div key={idx} className="bg-black rounded overflow-hidden relative group border border-stone-700">
+                                                {/* 图片显示区 */}
+                                                <div className="aspect-[4/3] w-full relative">
+                                                    <img 
+                                                        src={`./images/${imageName}.jpg`} 
+                                                        alt={feature}
+                                                        className="w-full h-full object-contain"
+                                                        onError={(e) => {
+                                                            e.target.onerror = null; 
+                                                            e.target.src = `https://placehold.co/400x300/333/FFF?text=${encodeURIComponent(imageName + '\n(缺图片)')}`;
+                                                        }}
+                                                    />
+                                                </div>
+                                                {/* 底部文字遮罩 */}
+                                                <div className="bg-stone-800 text-stone-300 text-xs py-1 px-2 text-center truncate">
+                                                    {feature}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                <div className="mt-4 text-center text-xs text-stone-400">
+                                    请综合以上所有显微特征进行判断
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-6 bg-white space-y-6">
+                            {!showAnswer ? (
+                                <div className="grid grid-cols-2 gap-3">
+                                    {generateChoices.map((choice) => (
+                                        <button key={choice.id} onClick={() => checkAnswer(choice.name)} className="p-4 border-2 border-stone-100 hover:border-purple-500 hover:bg-purple-50 rounded-xl font-bold text-stone-700 transition-all text-left cursor-pointer">
+                                            {choice.name}
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                    <div className="flex items-center gap-4 border-b border-stone-100 pb-4">
+                                        <div className={`p-3 rounded-full ${feedback === 'correct' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}`}>
+                                            {feedback === 'correct' ? <Icons.Check size={32} /> : <Icons.X size={32} />}
+                                        </div>
+                                        <div>
+                                            <p className="text-stone-400 text-xs uppercase font-bold">正确答案</p>
+                                            <h1 className="text-2xl font-bold text-stone-800">{currentHerb?.name}</h1>
+                                        </div>
+                                    </div>
+                                    <button onClick={handleNextClick} className="w-full bg-stone-800 text-white font-bold py-4 rounded-xl hover:bg-stone-900 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                        <span>下一题</span>
+                                        <Icons.ArrowRight size={20} />
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // --- 组件：文字测验模式 ---
+            const QuizMode = () => (
+                <div className="min-h-screen bg-stone-100 p-4 flex flex-col items-center">
+                    <div className="w-full max-w-2xl flex justify-between items-center mb-6">
+                        <button onClick={() => setMode('menu')} className="text-stone-500 hover:text-stone-800 flex items-center gap-1 cursor-pointer">
+                            ← 返回
+                        </button>
+                        <div className="flex items-center gap-3">
+                             <div className="flex items-center gap-1 bg-stone-200 px-3 py-1 rounded-full text-xs text-stone-600" title="本轮剩余题目">
+                                <Icons.Shuffle size={14} />
+                                <span>剩余: {questionDeck.length}</span>
+                            </div>
+                            <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-full shadow-sm text-sm font-medium text-stone-600">
+                                <Icons.Award size={16} className="text-yellow-500" />
+                                <span>得分: {score} / {totalQuestions}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="w-full max-w-2xl bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col">
+                        <div className="bg-stone-800 text-stone-100 p-6">
+                            <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-400 mb-2">识别药材</h2>
+                            <div className="space-y-3">
+                                <p className="text-lg font-medium text-emerald-400">下列特征属于哪种药材？</p>
+                                <div className="bg-stone-700/50 p-4 rounded-lg space-y-2">
+                                    {currentHerb?.features.map((f, i) => (
+                                        <div key={i} className="flex gap-2">
+                                            <span className="text-emerald-500 font-bold shrink-0">{i + 1}.</span>
+                                            <span className="text-stone-200">{f}</span>
+                                        </div>
+                                    ))}
+                                    {currentHerb?.color && (
+                                        <div className="mt-4 pt-2 border-t border-stone-600 text-sm text-stone-400">
+                                            <span className="mr-2">💡 提示:</span>
+                                            粉末颜色通常为 {currentHerb.color}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="p-6 bg-white space-y-6">
+                            {!showAnswer ? (
+                                <>
+                                    {quizType === 'input' ? (
+                                        <div className="space-y-4">
+                                            <input 
+                                                ref={inputRef}
+                                                type="text" 
+                                                placeholder="输入药材名称 (如: 大黄)"
+                                                className="w-full text-lg p-4 border-2 border-stone-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 outline-none transition-all placeholder:text-stone-400 text-stone-800 bg-white"
+                                                onKeyDown={(e) => e.key === 'Enter' && checkAnswer()}
+                                                autoFocus
+                                            />
+                                            <div className="flex gap-2">
+                                                <button onClick={() => checkAnswer()} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition-colors shadow-emerald-200 shadow-lg cursor-pointer">
+                                                    提交答案
+                                                </button>
+                                                <button onClick={() => setQuizType('choice')} className="px-4 text-stone-400 hover:text-stone-600 text-sm font-medium cursor-pointer">
+                                                    太难了? 换选择题
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-2 gap-3">
+                                            {generateChoices.map((choice) => (
+                                                <button key={choice.id} onClick={() => checkAnswer(choice.name)} className="p-4 border-2 border-stone-100 hover:border-emerald-500 hover:bg-emerald-50 rounded-xl font-bold text-stone-700 transition-all text-left cursor-pointer">
+                                                    {choice.name}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </>
+                            ) : (
+                                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                    <div className="flex items-center gap-4 border-b border-stone-100 pb-4">
+                                        <div className={`p-3 rounded-full ${feedback === 'correct' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}`}>
+                                            {feedback === 'correct' ? <Icons.Check size={32} /> : <Icons.X size={32} />}
+                                        </div>
+                                        <div>
+                                            <p className="text-stone-400 text-xs uppercase font-bold">正确答案</p>
+                                            <h1 className="text-2xl font-bold text-stone-800">{currentHerb?.name}</h1>
+                                        </div>
+                                    </div>
+                                    <button onClick={handleNextClick} className="w-full bg-stone-800 text-white font-bold py-4 rounded-xl hover:bg-stone-900 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                        <span>下一题</span>
+                                        <Icons.ArrowRight size={20} />
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // --- 组件：背诵模式 (FlashcardMode) ---
+            const FlashcardMode = () => {
+                const [revealed, setRevealed] = useState(false);
+                const handleNext = () => {
+                    setRevealed(false);
+                    handleNextClick();
+                };
+
+                return (
+                    <div className="min-h-screen bg-blue-50 p-4 flex flex-col items-center">
+                        <div className="w-full max-w-2xl flex justify-between items-center mb-6">
+                            <button onClick={() => setMode('menu')} className="text-stone-500 hover:text-stone-800 flex items-center gap-1 cursor-pointer">
+                                ← 返回
+                            </button>
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-1 bg-blue-200 px-3 py-1 rounded-full text-xs text-blue-800" title="本轮剩余题目">
+                                    <Icons.Shuffle size={14} />
+                                    <span>剩余: {questionDeck.length}</span>
+                                </div>
+                                <div className="text-sm font-medium text-stone-500">背诵模式</div>
+                            </div>
+                        </div>
+                        <div className="w-full max-w-md">
+                            <div className="relative w-full bg-white rounded-2xl shadow-xl overflow-hidden min-h-[450px] flex flex-col">
+                                <div className="bg-blue-600 p-8 text-center text-white relative overflow-hidden">
+                                    <div className="relative z-10">
+                                        <h2 className="text-sm opacity-70 mb-2 uppercase tracking-widest">请回忆特征</h2>
+                                        <h1 className="text-4xl font-bold">{currentHerb?.name}</h1>
+                                        {currentHerb?.color && <p className="mt-2 opacity-80 text-sm bg-blue-700 inline-block px-2 py-1 rounded">颜色: {currentHerb.color}</p>}
+                                    </div>
+                                    <div className="absolute -bottom-4 -right-4 text-blue-500 opacity-20"><Icons.Sparkles size={120} /></div>
+                                </div>
+                                <div className="flex-1 p-6 flex flex-col items-center justify-center relative">
+                                    {!revealed ? (
+                                        <button onClick={() => setRevealed(true)} className="group flex flex-col items-center gap-3 text-stone-400 hover:text-blue-600 transition-colors cursor-pointer">
+                                            <div className="p-4 bg-stone-100 rounded-full group-hover:bg-blue-100 transition-colors">
+                                                <Icons.Eye size={32} />
+                                            </div>
+                                            <span className="font-medium">点击显示特征</span>
+                                        </button>
+                                    ) : (
+                                        <div className="w-full space-y-4">
+                                            <div className="space-y-2">
+                                                {currentHerb?.features.map((f, i) => (
+                                                    <div key={i} className="flex gap-3 text-left p-3 bg-stone-50 rounded-lg border border-stone-100">
+                                                        <div className="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">{i + 1}</div>
+                                                        <span className="text-stone-700 text-sm leading-relaxed">{f}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                {revealed && (
+                                    <div className="p-4 border-t border-stone-100 bg-stone-50">
+                                        <button onClick={handleNext} className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 cursor-pointer">下一个</button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            const Cheatsheet = () => (
+                <div className="min-h-screen bg-white p-4 md:p-8">
+                    <div className="max-w-4xl mx-auto">
+                        <div className="flex items-center gap-4 mb-8 border-b pb-4">
+                            <button onClick={() => setMode('menu')} className="p-2 hover:bg-stone-100 rounded-full cursor-pointer">←</button>
+                            <h1 className="text-2xl font-bold text-stone-800 flex items-center gap-2">
+                                <Icons.GraduationCap className="text-emerald-600"/> 
+                                考试总结 (Exam Summary)
+                            </h1>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <section className="space-y-4">
+                                <h2 className="font-bold text-lg text-emerald-700 border-l-4 border-emerald-500 pl-3">1. 颜色分类</h2>
+                                <div className="space-y-2 text-sm">
+                                    <div className="flex"><span className="w-20 font-bold text-stone-600">白色为主:</span> <span>半夏, 人参, 茯苓</span></div>
+                                    <div className="flex"><span className="w-20 font-bold text-yellow-600">黄色为主:</span> <span>大黄, 甘草, 黄柏, 金银花, 小茴香, 海金沙</span></div>
+                                    <div className="flex"><span className="w-20 font-bold text-amber-700">棕色为主:</span> <span>肉桂, 厚朴, 麻黄, 猪苓, 红花</span></div>
+                                    <div className="flex"><span className="w-20 font-bold text-emerald-600">绿色为主:</span> <span>番泻叶, 薄荷</span></div>
+                                </div>
+                            </section>
+                            <section className="space-y-4">
+                                <h2 className="font-bold text-lg text-blue-700 border-l-4 border-blue-500 pl-3">2. 晶体特征</h2>
+                                <div className="bg-stone-50 p-4 rounded-lg space-y-3 text-sm">
+                                    <div><span className="font-bold block text-stone-700 mb-1">簇晶 (Cluster Crystals)</span><p className="text-stone-600">大黄(钝), 人参(尖), 番泻叶</p></div>
+                                    <div className="border-t pt-2"><span className="font-bold block text-stone-700 mb-1">针晶 (Needle Crystals)</span><p className="text-stone-600">半夏, 肉桂(小针晶)</p></div>
+                                    <div className="border-t pt-2"><span className="font-bold block text-stone-700 mb-1">方晶 (Prism Crystals)</span><p className="text-stone-600">甘草(晶鞘纤维), 黄柏, 厚朴, 番泻叶, 麻黄(嵌晶纤维), 猪苓(八面体)</p></div>
+                                </div>
+                            </section>
+                            <section className="space-y-4">
+                                <h2 className="font-bold text-lg text-purple-700 border-l-4 border-purple-500 pl-3">3. 气孔类型</h2>
+                                <ul className="list-disc list-inside text-sm space-y-1 text-stone-700">
+                                    <li><span className="font-bold">番泻叶:</span> 平轴式 (Paracytic)</li>
+                                    <li><span className="font-bold">薄荷:</span> 直轴式 (Diacytic)</li>
+                                    <li><span className="font-bold">麻黄:</span> 电话听筒式 (Telephone receiver shaped)</li>
+                                </ul>
+                            </section>
+                            <section className="space-y-4">
+                                <h2 className="font-bold text-lg text-rose-700 border-l-4 border-rose-500 pl-3">4. 相似药材鉴别</h2>
+                                <div className="grid gap-4">
+                                    <div className="bg-rose-50 p-3 rounded text-sm"><h3 className="font-bold text-rose-800 mb-2">红花 vs 金银花</h3><p><strong>红花:</strong> 花粉粒齿状突起, 管状分泌组织</p><p><strong>金银花:</strong> 花粉粒细刺状突起, 两种腺毛/非腺毛</p></div>
+                                    <div className="bg-amber-50 p-3 rounded text-sm"><h3 className="font-bold text-amber-800 mb-2">皮类: 肉桂 vs 黄柏 vs 厚朴</h3><p><strong>肉桂:</strong> 三面增厚石细胞, 小针晶</p><p><strong>黄柏:</strong> 鲜黄色分枝石细胞, 晶纤维</p><p><strong>厚朴:</strong> 分枝状石细胞(层纹), 壁极厚纤维</p></div>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="font-sans antialiased text-stone-900">
+                    {mode === 'menu' && <MainMenu />}
+                    {(mode === 'quiz') && <QuizMode />}
+                    {(mode === 'imageQuiz') && <ImageQuizMode />}
+                    {mode === 'flashcard' && <FlashcardMode />}
+                    {mode === 'cheatsheet' && <Cheatsheet />}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
